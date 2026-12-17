@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://raftsandrivers.com/campusmind/sitemap.xml
