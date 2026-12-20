@@ -65,6 +65,118 @@
     });
   });
 
+  const teamGrid = document.querySelector("[data-team-grid]");
+  const teamEmpty = document.querySelector("[data-team-empty]");
+  const teamFilterBar = document.querySelector("[data-team-filters]");
+  if (teamGrid) {
+    const members = Array.isArray(cfg.team && cfg.team.members) ? cfg.team.members : [];
+    if (teamFilterBar) teamFilterBar.hidden = !members.length;
+    const safeUrl = (val) => {
+      if (!val || typeof val !== "string") return "";
+      try {
+        const parsed = new URL(val, window.location.href);
+        return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : "";
+      } catch (_) {
+        return "";
+      }
+    };
+    const initials = (name) =>
+      String(name || "")
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((p) => p.charAt(0).toUpperCase())
+        .join("") || "CM";
+
+    const renderTeam = (filter) => {
+      const list = filter === "all" ? members : members.filter((m) => (m.category || "").toLowerCase() === filter);
+      teamGrid.innerHTML = "";
+      if (!list.length) {
+        teamGrid.hidden = true;
+        if (teamEmpty) teamEmpty.hidden = false;
+        return;
+      }
+      if (teamEmpty) teamEmpty.hidden = true;
+      teamGrid.hidden = false;
+      list.forEach((m) => {
+        const card = document.createElement("article");
+        card.className = "team-card";
+
+        const head = document.createElement("div");
+        head.className = "team-card-head";
+
+        const photoHref = safeUrl(m.photoUrl);
+        if (photoHref) {
+          const img = document.createElement("img");
+          img.className = "team-avatar";
+          img.src = photoHref;
+          img.alt = m.name || "Team member";
+          head.appendChild(img);
+        } else {
+          const av = document.createElement("div");
+          av.className = "team-avatar";
+          av.setAttribute("aria-hidden", "true");
+          av.textContent = initials(m.name);
+          head.appendChild(av);
+        }
+
+        const titleWrap = document.createElement("div");
+        if (m.role) {
+          const role = document.createElement("span");
+          role.className = "team-role";
+          role.textContent = m.role;
+          titleWrap.appendChild(role);
+        }
+        const name = document.createElement("h3");
+        name.textContent = m.name || "";
+        titleWrap.appendChild(name);
+        head.appendChild(titleWrap);
+        card.appendChild(head);
+
+        if (m.bio) {
+          const bio = document.createElement("p");
+          bio.textContent = m.bio;
+          card.appendChild(bio);
+        }
+
+        const profileHref = safeUrl(m.profileUrl);
+        if (m.location || profileHref) {
+          const meta = document.createElement("div");
+          meta.className = "team-card-meta";
+          const loc = document.createElement("span");
+          loc.textContent = m.location || "";
+          meta.appendChild(loc);
+          if (profileHref) {
+            const link = document.createElement("a");
+            link.href = profileHref;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "Profile ↗";
+            meta.appendChild(link);
+          }
+          card.appendChild(meta);
+        }
+
+        teamGrid.appendChild(card);
+      });
+    };
+
+    if (teamFilterBar) {
+      teamFilterBar.querySelectorAll("[data-team-filter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.teamFilter;
+          teamFilterBar.querySelectorAll("[data-team-filter]").forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          renderTeam(key);
+        });
+      });
+    }
+    renderTeam("all");
+  }
+
   const revealTargets = document.querySelectorAll(
     ".pillar-card, .workflow-step, .role-card, .value-grid article, .foundation-card, .implementation-timeline article"
   );
